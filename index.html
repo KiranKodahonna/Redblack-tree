@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Red-Black Tree Visualizer (C++)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 20px; text-align: center; }
+    .controls { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 16px; }
+    input, button { padding: 8px 14px; font-size: 15px; border-radius: 6px; border: none; }
+    input { width: 120px; background: #1e293b; color: #fff; border: 1px solid #334155; }
+    button { background: #3b82f6; color: white; cursor: pointer; font-weight: 600; }
+    button:hover { background: #2563eb; }
+    button.delete-btn { background: #ea580c; }
+    button.delete-btn:hover { background: #c2410c; }
+    button.secondary { background: #475569; }
+    button.secondary:hover { background: #334155; }
+    button.danger { background: #dc2626; }
+    button.danger:hover { background: #b91c1c; }
+    #status { font-size: 16px; color: #38bdf8; min-height: 24px; margin-bottom: 12px; font-weight: 500; }
+    svg { background: #1e293b; border-radius: 12px; width: 100%; max-width: 960px; height: 520px; border: 1px solid #334155; }
+    line { stroke: #94a3b8; stroke-width: 2.5; }
+    circle { stroke: #f8fafc; stroke-width: 2.5; transition: all 0.3s ease; }
+    text { fill: #ffffff; font-weight: bold; font-size: 14px; text-anchor: middle; dominant-baseline: central; }
+  </style>
+</head>
+<body>
+  <h2>Red-Black Tree Visualizer (C++ Backend)</h2>
+  <div class="controls">
+    <input type="number" id="valInput" placeholder="Number" onkeydown="if(event.key==='Enter') insertVal()" />
+    <button onclick="insertVal()">Insert</button>
+    <button class="delete-btn" onclick="deleteVal()">Delete</button>
+    <button class="secondary" onclick="prevStep()">◀ Prev Step</button>
+    <button class="secondary" onclick="nextStep()">Next Step ▶</button>
+    <button class="danger" onclick="resetTree()">Reset</button>
+  </div>
+  <div id="status">Enter a number and click Insert or Delete</div>
+  <svg id="canvas" viewBox="0 0 960 520"></svg>
+
+  <script>
+    let frames = [];
+    let currentFrame = 0;
+    let timer = null;
+
+    async function runOperation(endpoint) {
+      const input = document.getElementById('valInput');
+      const val = parseInt(input.value, 10);
+      if (isNaN(val)) return;
+      input.value = '';
+      const res = await fetch(`${endpoint}?val=${val}`);
+      frames = await res.json();
+      currentFrame = 0;
+      playFrames();
+    }
+
+    function insertVal() {
+      runOperation('/insert');
+    }
+
+    function deleteVal() {
+      runOperation('/delete');
+    }
+
+    async function resetTree() {
+      clearInterval(timer);
+      await fetch('/reset');
+      frames = [];
+      document.getElementById('canvas').innerHTML = '';
+      document.getElementById('status').textContent = 'Tree cleared';
+    }
+
+    function playFrames() {
+      clearInterval(timer);
+      renderFrame(currentFrame);
+      timer = setInterval(() => {
+        if (currentFrame < frames.length - 1) {
+          currentFrame++;
+          renderFrame(currentFrame);
+        } else {
+          clearInterval(timer);
+        }
+      }, 900);
+    }
+
+    function prevStep() {
+      clearInterval(timer);
+      if (currentFrame > 0) renderFrame(--currentFrame);
+    }
+
+    function nextStep() {
+      clearInterval(timer);
+      if (currentFrame < frames.length - 1) renderFrame(++currentFrame);
+    }
+
+    function renderFrame(idx) {
+      const svg = document.getElementById('canvas');
+      const frame = frames[idx];
+      if (!frame) return;
+
+      document.getElementById('status').textContent =
+        `Step ${idx + 1}/${frames.length}: ${frame.action}`;
+
+      const count = frame.nodes.length;
+      if (count === 0) {
+        svg.innerHTML = '';
+        return;
+      }
+
+      const xStep = Math.min(80, 860 / Math.max(count, 1));
+      const xOffset = (960 - (count - 1) * xStep) / 2;
+
+      const coords = {};
+      frame.nodes.forEach(n => {
+        coords[n.key] = { x: xOffset + n.x * xStep, y: 60 + n.depth * 85 };
+      });
+
+      let html = '';
+      frame.nodes.forEach(n => {
+        if (n.parent !== -1 && coords[n.parent]) {
+          const p = coords[n.parent];
+          const c = coords[n.key];
+          html += `<line x1="${p.x}" y1="${p.y}" x2="${c.x}" y2="${c.y}" />`;
+        }
+      });
+
+      frame.nodes.forEach(n => {
+        const c = coords[n.key];
+        const fill = n.red ? '#ef4444' : '#0f172a';
+        html += `<circle cx="${c.x}" cy="${c.y}" r="22" fill="${fill}" />`;
+        html += `<text x="${c.x}" y="${c.y}">${n.key}</text>`;
+      });
+
+      svg.innerHTML = html;
+    }
+  </script>
+</body>
+</html>
