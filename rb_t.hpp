@@ -18,6 +18,7 @@ struct VisNode {
     bool isRed;
     int depth;
     int xIndex;
+    bool highlighted;
 };
 
 struct Frame {
@@ -38,6 +39,25 @@ public:
         destroyTree(root);
         root = nullptr;
         frames.clear();
+    }
+
+    Node* search(int key) {
+        frames.clear();
+
+        Node* current = root;
+        while (current) {
+            if (current->key == key) {
+                record("Found key " + std::to_string(key), current);
+                return current;
+            }
+
+            record("Checking node " + std::to_string(current->key) +
+                   " while searching for " + std::to_string(key), current);
+            current = (key < current->key) ? current->left : current->right;
+        }
+
+        record("Key " + std::to_string(key) + " not found");
+        return nullptr;
     }
 
     void insert(int key) {
@@ -150,7 +170,8 @@ public:
                     << ",\"parent\":" << n.parentKey
                     << ",\"red\":" << (n.isRed ? "true" : "false")
                     << ",\"depth\":" << n.depth
-                    << ",\"x\":" << n.xIndex << "}";
+                    << ",\"x\":" << n.xIndex
+                    << ",\"highlighted\":" << (n.highlighted ? "true" : "false") << "}";
             }
             out << "]}";
         }
@@ -210,18 +231,20 @@ private:
         }
     }
 
-    int collect(Node* n, int depth, int idx, std::vector<VisNode>& out) {
+    int collect(Node* n, int depth, int idx, std::vector<VisNode>& out,
+                Node* highlightedNode) {
         if (!n) return idx;
-        idx = collect(n->left, depth + 1, idx, out);
+        idx = collect(n->left, depth + 1, idx, out, highlightedNode);
         int pKey = n->parent ? n->parent->key : -1;
-        out.push_back({n->key, pKey, n->color == Color::RED, depth, idx++});
-        return collect(n->right, depth + 1, idx, out);
+        out.push_back({n->key, pKey, n->color == Color::RED, depth, idx++,
+                       n == highlightedNode});
+        return collect(n->right, depth + 1, idx, out, highlightedNode);
     }
 
-    void record(const std::string& action) {
+    void record(const std::string& action, Node* highlightedNode = nullptr) {
         Frame f;
         f.action = action;
-        collect(root, 0, 0, f.nodes);
+        collect(root, 0, 0, f.nodes, highlightedNode);
         frames.push_back(f);
     }
 

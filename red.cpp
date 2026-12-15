@@ -111,6 +111,14 @@ int main() {
                     sendResponse(client, "400 Bad Request", "application/json",
                                  "{\"error\":\"Invalid val parameter\"}");
                 }
+            } else if (req.rfind("GET /search", 0) == 0) {
+                if (parseIntParam(req, "/search?val=", val)) {
+                    tree.search(val);
+                    sendResponse(client, "200 OK", "application/json", tree.framesToJson());
+                } else {
+                    sendResponse(client, "400 Bad Request", "application/json",
+                                 "{\"error\":\"Invalid val parameter\"}");
+                }
             } else if (req.rfind("GET /delete", 0) == 0) {
                 if (parseIntParam(req, "/delete?val=", val)) {
                     tree.erase(val);

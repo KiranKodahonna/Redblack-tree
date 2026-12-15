@@ -29,11 +29,12 @@
     <input type="number" id="valInput" placeholder="Number" onkeydown="if(event.key==='Enter') insertVal()" />
     <button onclick="insertVal()">Insert</button>
     <button class="delete-btn" onclick="deleteVal()">Delete</button>
+    <button class="secondary" onclick="searchVal()">Search</button>
     <button class="secondary" onclick="prevStep()">◀ Prev Step</button>
     <button class="secondary" onclick="nextStep()">Next Step ▶</button>
     <button class="danger" onclick="resetTree()">Reset</button>
   </div>
-  <div id="status">Enter a number and click Insert or Delete</div>
+  <div id="status">Enter a number and click Insert, Delete, or Search</div>
   <svg id="canvas" viewBox="0 0 960 520"></svg>
 
   <script>
@@ -42,6 +43,7 @@
     let timer = null;
 
     async function runOperation(endpoint) {
+      clearInterval(timer);
       const input = document.getElementById('valInput');
       const val = parseInt(input.value, 10);
       if (isNaN(val)) return;
@@ -58,6 +60,10 @@
 
     function deleteVal() {
       runOperation('/delete');
+    }
+
+    function searchVal() {
+      runOperation('/search');
     }
 
     async function resetTree() {
@@ -124,7 +130,7 @@
 
       frame.nodes.forEach(n => {
         const c = coords[n.key];
-        const fill = n.red ? '#ef4444' : '#0f172a';
+        const fill = n.highlighted ? '#22c55e' : (n.red ? '#ef4444' : '#0f172a');
         html += `<circle cx="${c.x}" cy="${c.y}" r="22" fill="${fill}" />`;
         html += `<text x="${c.x}" y="${c.y}">${n.key}</text>`;
       });
